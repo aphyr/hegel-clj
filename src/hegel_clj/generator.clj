@@ -80,14 +80,7 @@
   case. Takes a function `(f test-case) -> x`, and returns a Generator that
   returns xs."
   [f]
-  (Generators/composite
-    ; This wrapper works around what I think is a bug in Hegel-java--it
-    ; silently passes any cases where a generator throws an exception.
-    (fn with-errors [test-case]
-      (try (f test-case)
-           (catch Throwable t
-             (warn t "Composite generator threw!")
-             (throw t))))))
+  (Generators/composite f))
 
 (defmacro composite
   "Wrapper for composite-fn. Takes a body which returns a value, presumably

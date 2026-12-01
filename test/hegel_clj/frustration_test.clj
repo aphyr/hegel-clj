@@ -3,7 +3,8 @@
   I can work around them."
   (:require [clojure [test :refer :all]
                      [pprint :refer [pprint]]]
-            [hegel-clj [core :as h]
+            [hegel-clj [clojure-test :refer [with]]
+                       [core :as h]
                        [generator :as g]]))
 
 ; Uncomment this later to file a bug with the hegel folks?

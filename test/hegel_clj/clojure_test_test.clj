@@ -80,8 +80,29 @@
            out))
     (is (= "" err))))
 
+; This test is also a test we run as a part of the real test
+(deftest gen-failure-test*
+  (with {:test-cases 10, :seed 1}
+        ; This generator throws, which prevents us from evaluating any of the body
+        [x (g/composite (/ 1 0))]
+        ; This is the real bug we're hoping to catch
+        (is (= 1 2))))
+
+(deftest gen-failure-test
+  (let [{:keys [out err reports]} (capture (gen-failure-test*))
+        reps (mapv (juxt :type :expected :actual) reports)]
+    ; We should have a single report for the exception
+    (is (= 1 (count reps)))
+    (let [[type expected actual] (first reps)]
+      (is (= :error type))
+      (is (= nil expected))
+      (is (instance? ArithmeticException actual)))
+    (is (= "" out))
+    (is (= "" err))))
+
 (defn test-ns-hook
   "Main entrypoint for tests. The other deftests don't get called directly; we
   run them in a little sandbox to make sure they fail, but fail in specific ways."
   []
-  (reverse-test))
+  (reverse-test)
+  (gen-failure-test))

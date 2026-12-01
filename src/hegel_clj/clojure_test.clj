@@ -66,17 +66,34 @@
   where you just happened to guess the right small inputs to reproduce a
   failing bug."
   [opts bindings & body]
-  `(let [res# (h/test! ~opts
-                       ; Generate values and evaluate body, recording
-                       ; clojure.test reports
-                       (let [reports# (capture-reports
-                                        (h/let ~bindings
-                                          ~@body))]
-                         ; If every clojure.test assertion passed, this test
-                         ; case does too.
-                         (if (pass? reports#)
-                           nil
-                           ; Otherwise, tell Hegel about it.
-                           (throw (AssertionFailedError.
-                                    (origin reports#))))))]
+  `(let [error# (promise)
+         res#
+         (h/test! ~opts
+                  ; Generate values and evaluate body, recording
+                  ; clojure.test reports
+                  (let [reports#
+                        (try
+                          (capture-reports
+                            (h/let ~bindings
+                              ~@body))
+                          ; If we threw an exception during this case, we need
+                          ; to make sure to report that. I'm not totally
+                          ; confident in my ability to call ct/report here, so
+                          ; instead I'm going to squirrel it away in a promise
+                          ; and rethrow after Hegel is done; that way the
+                          ; normal clojure.test exception handling will kick
+                          ; in.
+                          (catch Throwable t#
+                            (when (h/final?)
+                              (deliver error# t#))
+                            (throw t#)))]
+                    ; If every clojure.test assertion passed, this test
+                    ; case does too.
+                    (if (pass? reports#)
+                      nil
+                      ; Otherwise, tell Hegel about it.
+                      (throw (AssertionFailedError.
+                               (origin reports#))))))]
+     (when (realized? error#)
+       (throw @error#))
      res#))

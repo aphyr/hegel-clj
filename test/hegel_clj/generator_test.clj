@@ -389,3 +389,24 @@
      tu (g/for-type TimeUnit)]
     (is (integer? i))
     (is (instance? TimeUnit tu))))
+
+; When a generator throws an exception, like in composite, we want that to
+; bubble up to a test failure.
+(deftest generator-exception-test
+  (let [buggy-gen (g/composite
+                    (throw (RuntimeException. "gen bug")))
+        attempts (atom 0)  ; How often did we start a case?
+        completes (atom 0) ; How often did the case get to finish running?
+        res (h/test! {:seed 1, :test-cases 10}
+                     (swap! attempts inc)
+                     (h/draw! buggy-gen)
+                     (swap! completes inc)
+                     (throw (RuntimeException. "real bug")))]
+    (is (false? (:passed? res)))
+    (is (zero? (:valid (:statistics res))))
+    (is (= @attempts
+           (:total (:statistics res))
+           (:interesting (:statistics res))))
+    (is (zero? @completes))
+    (is (= "gen bug" (.getMessage (:exception (first (:failures res))))))))
+
