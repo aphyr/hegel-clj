@@ -10,7 +10,7 @@ library](https://hegel.dev/). Like
 and [Hypothesis](https://hypothesis.works), Hegel lets you write generators of
 random values, a property over those values, searches for values which would
 make that property fail. Hegel-clj wraps
-[hegel-java](https://github.com/hegel-dev/hegel-java), and supports the full
+[hegel-java](https://github.com/hegeldev/hegel/tree/main/frontends/java), and supports the full
 range of Hegel generators, including imperative and functional composition and
 recursion. It often shrinks better than `test.check`, integrates nicely with
 `clojure.test`, and can log only during the minimal test cases.
